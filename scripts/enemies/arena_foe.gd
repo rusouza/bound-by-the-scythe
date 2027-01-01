@@ -26,6 +26,7 @@ var state := State.IDLE
 
 var _state_time := 0.0
 var _attack_ready_at := 0.0
+var hitstop_left := 0.0
 var _aim := Vector3.FORWARD
 var _already_hit: Dictionary = {}
 var _strafe_sign := 1.0
@@ -55,6 +56,10 @@ func is_alive() -> bool:
 	return state != State.DEAD
 
 
+func hold_hitstop(seconds: float) -> void:
+	hitstop_left = maxf(hitstop_left, seconds)
+
+
 func take_damage(amount: int, knockback: Vector3 = Vector3.ZERO) -> void:
 	if state == State.DEAD:
 		return
@@ -75,6 +80,11 @@ func take_damage(amount: int, knockback: Vector3 = Vector3.ZERO) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if hitstop_left > 0.0:
+		hitstop_left = maxf(hitstop_left - delta, 0.0)
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return
 	if not is_on_floor():
 		velocity.y -= _gravity() * delta
 	_state_time += delta
@@ -110,7 +120,8 @@ func _advance_state() -> void:
 				_enter(State.ATTACK)
 		State.ATTACK:
 			_resolve_hits()
-			if _state_time >= active_time:
+			# Damage taken inside the swing may already have left ATTACK.
+			if state == State.ATTACK and _state_time >= active_time:
 				_enter(State.RECOVER)
 		State.RECOVER:
 			if _state_time >= recover_time:
@@ -241,8 +252,9 @@ func _flat_to(target: Node3D) -> Vector3:
 func _face(direction: Vector3, delta: float) -> void:
 	if direction.length_squared() < 0.0001:
 		return
-	var looking := Basis.looking_at(direction.normalized(), Vector3.UP)
-	basis = basis.slerp(looking, 1.0 - exp(-12.0 * delta))
+	# Yaw only. Slerping the whole body basis tips the capsule and wedges it in the floor.
+	var yaw := atan2(-direction.x, -direction.z)
+	rotation = Vector3(0.0, lerp_angle(rotation.y, yaw, 1.0 - exp(-12.0 * delta)), 0.0)
 
 
 func _paint_tell(delta: float) -> void:

@@ -2,10 +2,14 @@
 
 [ext_resource type="Script" uid="uid://bbr4i6oku435l" path="res://scripts/player/player.gd" id="1_dovo2"]
 [ext_resource type="PackedScene" uid="uid://bw3im56858e8b" path="res://assets/models/HumanTemplate.fbx" id="2_gmlin"]
+[ext_resource type="PackedScene" uid="uid://cq18isv15k3q6" path="res://assets/models/scythe_prototype.glb" id="3_scythe"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lvxji"]
 radius = 0.34
 height = 2.5
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_blade"]
+size = Vector3(1.25, 1.35, 0.2)
 
 [node name="Player" type="CharacterBody3D" unique_id=730131002 groups=["player"]]
 collision_layer = 2
@@ -38,3 +42,23 @@ current = true
 fov = 55.0
 
 [node name="Model" parent="." unique_id=749086056 instance=ExtResource("2_gmlin")]
+
+[node name="RightHand" type="BoneAttachment3D" parent="Model/Skeleton3D"]
+bone_name = "mixamorig_RightHand"
+
+[node name="Weapon" parent="Model/Skeleton3D/RightHand" instance=ExtResource("3_scythe")]
+
+[node name="HitCast" type="ShapeCast3D" parent="Model/Skeleton3D/RightHand/Weapon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 1.0, 0)
+enabled = false
+shape = SubResource("BoxShape3D_blade")
+target_position = Vector3(0, 0, 0)
+collision_layer = 0
+collision_mask = 8
+collide_with_bodies = false
+collide_with_areas = true
+
+[node name="Whoosh" type="AudioStreamPlayer3D" parent="."]
+volume_db = -6.0
+unit_size = 4.0
+max_distance = 16.0

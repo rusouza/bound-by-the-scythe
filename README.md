@@ -1,6 +1,6 @@
 # Bound by the Scythe
 
-**Versão 0.2.0.** Primeira versão jogável, em [Godot 4.8](https://godotengine.org/): arena de blockout, soldado em terceira pessoa e um cone inimigo. A versão fica em `application/config/version` no `project.godot`.
+**Versão 0.3.0.** Arena de blockout em [Godot 4.8](https://godotengine.org/), com o soldado em terceira pessoa, a foice e um golpe básico. A versão fica em `application/config/version` no `project.godot`.
 
 ## Sinopse
 
@@ -36,11 +36,12 @@ A janela usa stretch `canvas_items` com aspecto `expand`: a cena escala com a ja
 ## Estrutura
 
 ```
-project.godot          configuração do engine, versão 0.2.0
+project.godot          configuração do engine, versão 0.3.0
 GDD.md                 escopo da fatia
 scenes/                arena, soldado e cone
-scripts/               movimento do soldado e IA do cone
-assets/models/         malha e animações do Mixamo
+scripts/               movimento do soldado, golpe e IA do cone
+assets/models/         malha e animações do Mixamo, protótipo da foice
+art/                   fonte da foice no Blender (o Godot ignora esta pasta)
 icon.svg               ícone do projeto (ícone padrão do Godot)
 .grok/skills/          skills do agente para a fatia vertical
 addons/godot_ai/       plugin Godot AI, já habilitado no projeto
@@ -53,4 +54,4 @@ O Git ignora `.godot/` (cache e importações geradas pelo editor) e `/android/`
 
 ## Próximo passo
 
-O ataque da foice e a barra de possessão ainda não existem. O cone já anda, tem vida e dá um golpe.
+O soldado segura a foice e dá um golpe. A barra de possessão ainda não existe. O cone anda, tem vida e dá um golpe.
