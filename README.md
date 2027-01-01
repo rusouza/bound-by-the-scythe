@@ -1,6 +1,6 @@
 # Bound by the Scythe
 
-Jogo em [Godot 4.8](https://godotengine.org/). O repositório está no estágio inicial: configuração do engine, ícone padrão e arquivos de editor. Ainda não há cena principal, scripts nem conteúdo jogável.
+**Versão 0.1.0.** Primeira versão numerada do jogo, em [Godot 4.8](https://godotengine.org/). O repositório ainda não tem cena principal nem conteúdo jogável. A versão do engine fica em `application/config/version` no `project.godot`.
 
 ## Sinopse
 
@@ -36,11 +36,13 @@ A janela usa stretch `canvas_items` com aspecto `expand`: a cena escala com a ja
 ## Estrutura
 
 ```
-project.godot     configuração do engine
-icon.svg          ícone do projeto (ícone padrão do Godot)
-.editorconfig     UTF-8
-.gitattributes    fins de linha LF
-.gitignore        ignora cache do editor e export Android
+project.godot          configuração do engine, versão 0.1.0
+icon.svg               ícone do projeto (ícone padrão do Godot)
+.grok/skills/          skills do agente para a fatia vertical
+addons/godot_ai/       plugin Godot AI, já habilitado no projeto
+.editorconfig          UTF-8
+.gitattributes         fins de linha LF
+.gitignore             ignora cache do editor e export Android
 ```
 
 O Git ignora `.godot/` (cache e importações geradas pelo editor) e `/android/`.
