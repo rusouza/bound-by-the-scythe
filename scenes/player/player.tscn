@@ -1,0 +1,40 @@
+[gd_scene format=3 uid="uid://drskcgo55e617"]
+
+[ext_resource type="Script" uid="uid://bbr4i6oku435l" path="res://scripts/player/player.gd" id="1_dovo2"]
+[ext_resource type="PackedScene" uid="uid://bw3im56858e8b" path="res://assets/models/HumanTemplate.fbx" id="2_gmlin"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lvxji"]
+radius = 0.34
+height = 2.5
+
+[node name="Player" type="CharacterBody3D" unique_id=730131002 groups=["player"]]
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("1_dovo2")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=187370987]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+shape = SubResource("CapsuleShape3D_lvxji")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+monitorable = true
+
+[node name="Collision" type="CollisionShape3D" parent="Hurtbox"]
+shape = SubResource("CapsuleShape3D_lvxji")
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=591779408]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=1361347208]
+spring_length = 4.8
+margin = 0.2
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=853783817]
+current = true
+fov = 55.0
+
+[node name="Model" parent="." unique_id=749086056 instance=ExtResource("2_gmlin")]

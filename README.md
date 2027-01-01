@@ -1,6 +1,6 @@
 # Bound by the Scythe
 
-**Versão 0.1.0.** Primeira versão numerada do jogo, em [Godot 4.8](https://godotengine.org/). O repositório ainda não tem cena principal nem conteúdo jogável. A versão do engine fica em `application/config/version` no `project.godot`.
+**Versão 0.2.0.** Primeira versão jogável, em [Godot 4.8](https://godotengine.org/): arena de blockout, soldado em terceira pessoa e um cone inimigo. A versão fica em `application/config/version` no `project.godot`.
 
 ## Sinopse
 
@@ -29,14 +29,18 @@ Agora ele está preso entre dois exércitos que o querem morto e uma arma que de
 2. No gerenciador de projetos, use **Import** e aponte para a pasta que contém `project.godot`.
 3. Abra o projeto.
 
-Não há cena principal (`application/run/main_scene`). O editor abre, mas **F5** só inicia o jogo depois que uma cena for criada e definida como principal em **Project → Project Settings → Application → Run**.
+A cena principal é `scenes/levels/physics_blockout.tscn`. **F5** abre a arena com o soldado e o cone.
 
 A janela usa stretch `canvas_items` com aspecto `expand`: a cena escala com a janela e pode mostrar mais área nas bordas quando a proporção muda.
 
 ## Estrutura
 
 ```
-project.godot          configuração do engine, versão 0.1.0
+project.godot          configuração do engine, versão 0.2.0
+GDD.md                 escopo da fatia
+scenes/                arena, soldado e cone
+scripts/               movimento do soldado e IA do cone
+assets/models/         malha e animações do Mixamo
 icon.svg               ícone do projeto (ícone padrão do Godot)
 .grok/skills/          skills do agente para a fatia vertical
 addons/godot_ai/       plugin Godot AI, já habilitado no projeto
@@ -49,4 +53,4 @@ O Git ignora `.godot/` (cache e importações geradas pelo editor) e `/android/`
 
 ## Próximo passo
 
-Criar a primeira cena, salvá-la no projeto e marcá-la como cena principal. A partir daí o jogo passa a rodar com F5.
+O ataque da foice e a barra de possessão ainda não existem. O cone já anda, tem vida e dá um golpe.
