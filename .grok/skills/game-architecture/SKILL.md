@@ -1,37 +1,64 @@
+---
+name: Game Architecture
+description: Best practices for structuring Godot 4 games using component-based design, modular systems, and clean architecture patterns.
+---
+
 # Game Architecture Skill
 
-## Core Principles for Godot Projects
+This skill guides discussions about game architecture in Godot 4, especially for 3D action games like Bound by the Scythe.
 
-### 1. Component-Based Design
-- Prefer composition over deep inheritance.
-- Use child nodes as components (e.g. Movement, Combat, Animation, Scythe).
-- Each component has a single responsibility.
-- The main entity (Player) acts as an orchestrator.
+## Core Principles
 
-### 2. Communication
-- Use signals for loose coupling.
-- Avoid direct references between unrelated systems.
-- Autoloads for global managers (Save, Game, Audio).
+1. **Composition over Inheritance**
+   - Prefer small, focused components (child nodes with their own scripts) over deep inheritance trees.
+   - Example: Player has Movement, Combat, Animation, Scythe components instead of one giant Player script.
 
-### 3. Data vs Logic
-- Use Resources for pure data (stats, configs, items).
-- Keep presentation (visuals, animations) separate from game logic.
+2. **Single Responsibility**
+   - Each script/component does one thing well.
+   - Avoid God classes that handle movement + combat + animation + UI.
 
-### 4. Scene Organization
-- Keep scenes modular and reusable.
-- Instance scenes instead of building everything in code.
-- Shallow hierarchies when possible.
+3. **Communication via Signals**
+   - Components should communicate through signals when possible, not direct references.
+   - Reduces coupling and makes systems easier to test and reuse.
 
-### 5. Patterns Common in Action Games (DMC-style)
-- State Machines (AnimationTree or custom).
-- Hitboxes / Hurtboxes with ShapeCast or Area3D.
-- Input buffering for combos.
-- Hitstop and camera shake for feedback.
-- Possession / resource meters that affect gameplay.
+4. **Autoloads for Global Systems**
+   - Use autoloads for managers that need to persist (SaveManager, GameManager, AudioManager).
+   - Keep them thin; don't put game logic in autoloads.
 
-### 6. Scalability Tips
-- Avoid God classes (player.gd doing everything).
-- Extract systems early (combat, movement, AI).
-- Use groups or signals for discovery.
+5. **Resources for Data**
+   - Use custom Resources for stats, enemy definitions, item data, etc.
+   - Makes data easy to edit in the inspector and share across systems.
 
-This skill should be consulted whenever discussing architecture, refactoring, or new systems for Bound by the Scythe or similar action games.
+6. **Separation of Concerns**
+   - Logic should not depend on specific visual nodes when possible.
+   - Presentation (meshes, particles, UI) should react to signals from logic.
+
+## Recommended Structure for Bound by the Scythe
+
+```
+scripts/
+├── player/
+│   ├── player.gd          # orchestrator
+│   ├── player_movement.gd
+│   ├── player_combat.gd
+│   ├── player_animation.gd
+│   └── player_scythe.gd
+├── enemies/
+├── managers/
+├── autoloads/
+│   └── save_manager.gd
+└── ui/
+```
+
+## When discussing game features
+
+- Always consider how it fits into the component model.
+- Prefer adding a new component over expanding an existing one.
+- Suggest signals for cross-system communication.
+- Keep the vertical slice focused (movement + basic combat + possession) before adding complexity.
+
+## Sources
+
+- GDQuest modular architecture
+- Godot community best practices (Reddit, YouTube)
+- Component-based patterns in Godot 4
