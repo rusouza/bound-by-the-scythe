@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1_pause"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+script = ExtResource("1_pause")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.02, 0.03, 0.72)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="Root/Center"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="Root/Center/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.93, 0.9, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 12
+theme_override_font_sizes/font_size = 48
+text = "Pausado"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="Root/Center/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.7, 0.64, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 16
+text = "Esc continua"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Root/Center/Column"]
+custom_minimum_size = Vector2(320, 52)
+layout_mode = 2
+text = "Continuar"
+
+[node name="NewGame" type="Button" parent="Root/Center/Column"]
+custom_minimum_size = Vector2(320, 52)
+layout_mode = 2
+text = "Novo Jogo"
+
+[node name="MainMenu" type="Button" parent="Root/Center/Column"]
+custom_minimum_size = Vector2(320, 52)
+layout_mode = 2
+text = "Menu"

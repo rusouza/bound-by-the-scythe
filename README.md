@@ -1,6 +1,6 @@
 # Bound by the Scythe
 
-**Versão 0.3.0.** Arena de blockout em [Godot 4.8](https://godotengine.org/), com o soldado em terceira pessoa, a foice e um golpe básico. A versão fica em `application/config/version` no `project.godot`.
+**Versão 0.4.0.** Arena de blockout em [Godot 4.8](https://godotengine.org/), com o soldado em terceira pessoa, a foice, um golpe, o dash e dois inimigos. A versão fica em `application/config/version` no `project.godot`.
 
 ## Sinopse
 
@@ -29,19 +29,19 @@ Agora ele está preso entre dois exércitos que o querem morto e uma arma que de
 2. No gerenciador de projetos, use **Import** e aponte para a pasta que contém `project.godot`.
 3. Abra o projeto.
 
-A cena principal é `scenes/levels/physics_blockout.tscn`. **F5** abre a arena com o soldado e o cone.
+A cena principal é `scenes/ui/main_menu.tscn`. **F5** abre o menu. **Novo Jogo** entra na arena. **Esc** pausa.
 
 A janela usa stretch `canvas_items` com aspecto `expand`: a cena escala com a janela e pode mostrar mais área nas bordas quando a proporção muda.
 
 ## Estrutura
 
 ```
-project.godot          configuração do engine, versão 0.3.0
+project.godot          configuração do engine, versão 0.4.0
 GDD.md                 escopo da fatia
-scenes/                arena, soldado e cone
-scripts/               movimento do soldado, golpe e IA do cone
-assets/models/         malha e animações do Mixamo, protótipo da foice
-art/                   fonte da foice no Blender (o Godot ignora esta pasta)
+scenes/                arena, menu, soldado, cone e anjo
+scripts/               movimento do soldado, golpe, HUD e IA dos inimigos
+assets/models/         malha e animações do Mixamo, protótipo da foice, bloco do anjo
+art/                   fontes no Blender (o Godot ignora esta pasta)
 icon.svg               ícone do projeto (ícone padrão do Godot)
 .grok/skills/          skills do agente para a fatia vertical
 addons/godot_ai/       plugin Godot AI, já habilitado no projeto
@@ -54,4 +54,4 @@ O Git ignora `.godot/` (cache e importações geradas pelo editor) e `/android/`
 
 ## Próximo passo
 
-O soldado segura a foice e dá um golpe. A barra de possessão ainda não existe. O cone anda, tem vida e dá um golpe.
+O soldado segura a foice, dá um golpe e desvia. O HUD mostra vida e possessão; a possessão ainda não sobe. O cone e o anjo andam, têm vida e atacam.

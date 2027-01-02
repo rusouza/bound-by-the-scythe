@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/arena_foe.gd" id="1_foe"]
+[ext_resource type="Resource" path="res://resources/enemies/cone_fodder_kit.tres" id="2_kit"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.38
@@ -24,6 +25,7 @@ collision_layer = 4
 collision_mask = 7
 floor_snap_length = 0.2
 script = ExtResource("1_foe")
+kit = ExtResource("2_kit")
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)

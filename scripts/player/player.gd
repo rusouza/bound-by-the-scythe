@@ -2,15 +2,27 @@ extends CharacterBody3D
 
 const SPEED := 3.2
 const JUMP_VELOCITY := 6.5
-const MOUSE_SENSITIVITY := 0.0025
-const PITCH_MIN := deg_to_rad(-55.0)
-const PITCH_MAX := deg_to_rad(30.0)
+const MOUSE_SENSITIVITY := 0.0022
+const PITCH_MIN := deg_to_rad(-40.0)
+const PITCH_MAX := deg_to_rad(-6.0)
+const PITCH_REST := deg_to_rad(-24.0)
+const YAW_FOLLOW := 2.8
+const YAW_FOLLOW_SLOW := 1.4
+const YAW_FOLLOW_FAST := 7.0
+const PITCH_FOLLOW := 1.6
+const LOOK_HOLD := 0.45
 const TURN_RATE := 12.0
 const ATTACK_LENGTH := 1.05
 const WINDUP_END := 0.32
 const ACTIVE_END := 0.62
 const ATTACK_BUFFER := 0.18
 const ATTACK_DAMAGE := 1
+const DODGE_SPEED := 8.0
+const DODGE_LENGTH := 0.28
+const DODGE_IFRAMES := 0.18
+const DODGE_COOLDOWN := 0.5
+## Recovery runs from ACTIVE_END to ATTACK_LENGTH. Dodge can leave only this tail.
+const DODGE_CANCEL_AT := 0.84
 const HITSTOP := 0.06
 const SCYTHE_SCALE := 0.72
 const GRIP_LOCAL := Vector3(0.0, 0.46, 0.0)
@@ -19,7 +31,6 @@ const PALM_LOCAL := Vector3(0.0, 0.09, 0.0)
 
 @onready var _model: Node3D = $Model
 @onready var _skeleton: Skeleton3D = $Model/Skeleton3D
-@onready var _mesh: MeshInstance3D = $Model/Skeleton3D/Cube_001
 @onready var _anim: AnimationPlayer = $Model/AnimationPlayer
 @onready var _pivot: Node3D = $CameraPivot
 @onready var _arm: SpringArm3D = $CameraPivot/SpringArm3D
@@ -28,9 +39,14 @@ const PALM_LOCAL := Vector3(0.0, 0.09, 0.0)
 @onready var _whoosh: AudioStreamPlayer3D = $Whoosh
 
 var attack_requested := false
+var dodge_requested := false
 var _yaw := 0.0
-var _pitch := -0.18
+var _pitch := PITCH_REST
+var _look_hold := 0.0
+var max_health := 5
 var health := 5
+## 0..1. The fight HUD reads this. The meter does not rise yet.
+var possession := 0.0
 var _stun := 0.0
 var _attack_buffer := 0.0
 var _attack_time := 0.0
@@ -40,6 +56,12 @@ var _whoosh_played := false
 var _attacking_prev := false
 var _hit_ids: Dictionary = {}
 var _tree: AnimationTree
+var _dodge_dir := Vector3(0, 0, -1)
+var _dodge_cooldown := 0.0
+var _iframe_left := 0.0
+var _dodge_queued := false
+var _dodge_latch := false
+var _was_dodging := false
 
 func _ready() -> void:
 	_bind_skin()
@@ -47,7 +69,9 @@ func _ready() -> void:
 	_install_clip("walk", "res://assets/models/X Bot@Walking.fbx")
 	_install_clip("idle", "res://assets/models/X Bot@Standing Idle.fbx")
 	_apply_carry()
+	_install_run()
 	_install_attack()
+	_install_dodge()
 	_seat_scythe()
 	_build_tree()
 	_hit.enabled = false
@@ -59,8 +83,15 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+## character.fbx keeps mixamorig names, but every bind_bone arrives as -1.
 func _bind_skin() -> void:
-	var source := _mesh.skin
+	for child in _skeleton.get_children():
+		if child is MeshInstance3D:
+			_rebind_mesh(child as MeshInstance3D)
+
+
+func _rebind_mesh(mesh_node: MeshInstance3D) -> void:
+	var source := mesh_node.skin
 	if source == null:
 		return
 	var skin := source.duplicate() as Skin
@@ -68,7 +99,7 @@ func _bind_skin() -> void:
 		var bone := _skeleton.find_bone(skin.get_bind_name(index))
 		if bone >= 0:
 			skin.set_bind_bone(index, bone)
-	_mesh.skin = skin
+	mesh_node.skin = skin
 
 
 func _prepare_library() -> void:
@@ -103,6 +134,21 @@ func _install_clip(clip_name: String, scene_path: String) -> void:
 	if library.has_animation(clip_name):
 		library.remove_animation(clip_name)
 	library.add_animation(clip_name, clip)
+
+
+## In-place run on this skeleton. Both hands stay on the shaft, blade behind
+## the shoulder, matching the clay run. Walk remains in the library.
+func _install_run() -> void:
+	var loaded := load("res://assets/models/character_run.res") as Animation
+	if loaded == null:
+		push_error("Missing run clip")
+		return
+	var clip := loaded.duplicate() as Animation
+	clip.loop_mode = Animation.LOOP_LINEAR
+	var library := _anim.get_animation_library("")
+	if library.has_animation("run"):
+		library.remove_animation("run")
+	library.add_animation("run", clip)
 
 
 func _plant_hips(clip: Animation) -> void:
@@ -174,14 +220,60 @@ func _install_attack() -> void:
 	var hand_track := attack.add_track(Animation.TYPE_ROTATION_3D)
 	attack.track_set_path(hand_track, hand_path)
 	attack.track_set_interpolation_type(hand_track, Animation.INTERPOLATION_LINEAR)
-	var blade_around := Quaternion(Vector3(0, 1, 0), deg_to_rad(140.0))
+	var blade_around := Quaternion(Vector3(0, 1, 0), deg_to_rad(-100.0))
 	attack.track_insert_key(hand_track, 0.0, hand_idle)
-	attack.track_insert_key(hand_track, WINDUP_END, hand_idle * Quaternion(Vector3(0, 1, 0), deg_to_rad(35.0)))
+	attack.track_insert_key(hand_track, WINDUP_END, hand_idle * Quaternion(Vector3(0, 1, 0), deg_to_rad(80.0)))
 	attack.track_insert_key(hand_track, 0.5, hand_idle * blade_around)
 	attack.track_insert_key(hand_track, ATTACK_LENGTH, hand_idle)
 	if library.has_animation("attack"):
 		library.remove_animation("attack")
 	library.add_animation("attack", attack)
+
+
+## The mesh faces the dash, then the spine leans into that direction.
+func _install_dodge() -> void:
+	var library := _anim.get_animation_library("")
+	var idle := library.get_animation("idle")
+	var dodge := Animation.new()
+	dodge.length = DODGE_LENGTH
+	dodge.loop_mode = Animation.LOOP_NONE
+	var leans := {
+		"mixamorig_Spine": 26.0,
+		"mixamorig_Spine1": 14.0,
+	}
+	var skip: Dictionary = {}
+	var rest_rot: Dictionary = {}
+	for bone_name in leans.keys():
+		if _skeleton.find_bone(String(bone_name)) < 0:
+			continue
+		var path := "Skeleton3D:" + String(bone_name)
+		skip[path] = true
+		rest_rot[path] = _bone_rotation(idle, String(bone_name))
+	for track in idle.get_track_count():
+		if idle.track_get_key_count(track) == 0:
+			continue
+		var path := idle.track_get_path(track)
+		if skip.has(String(path)):
+			continue
+		var value: Variant = idle.track_get_key_value(track, 0)
+		var copied := dodge.add_track(idle.track_get_type(track))
+		dodge.track_set_path(copied, path)
+		dodge.track_set_interpolation_type(copied, Animation.INTERPOLATION_LINEAR)
+		dodge.track_insert_key(copied, 0.0, value)
+		dodge.track_insert_key(copied, DODGE_LENGTH, value)
+	for path in rest_rot.keys():
+		var bone_name := String(path).trim_prefix("Skeleton3D:")
+		var extra := Quaternion(Vector3(1, 0, 0), deg_to_rad(float(leans[bone_name])))
+		var base: Quaternion = rest_rot[path]
+		var lean := dodge.add_track(Animation.TYPE_ROTATION_3D)
+		dodge.track_set_path(lean, NodePath(String(path)))
+		dodge.track_set_interpolation_type(lean, Animation.INTERPOLATION_LINEAR)
+		dodge.track_insert_key(lean, 0.0, base)
+		dodge.track_insert_key(lean, 0.08, base * extra)
+		dodge.track_insert_key(lean, DODGE_LENGTH, base)
+	if library.has_animation("dodge"):
+		library.remove_animation("dodge")
+	library.add_animation("dodge", dodge)
 
 
 func _arm_extra(z_degrees: float, x_degrees: float) -> Quaternion:
@@ -238,7 +330,7 @@ func _lock_bone_rotation(clip: Animation, bone_name: String, rotation: Quaternio
 		return
 
 
-## Shaft leans behind the shoulder. Blade +X trails back, away from the face.
+## Shaft rises beside the shoulder. Blade +X sweeps forward, in front of the body.
 func _seat_scythe() -> void:
 	var idle := _anim.get_animation_library("").get_animation("idle")
 	_hold_pose(idle)
@@ -247,8 +339,8 @@ func _seat_scythe() -> void:
 		push_error("Right hand bone is missing")
 		return
 	var hand_basis := _skeleton.get_bone_global_pose(hand).basis
-	var shaft := Vector3(-0.18, 0.90, -0.40).normalized()
-	var blade := Vector3(-0.25, 0.02, -1.0)
+	var shaft := Vector3(-0.18, 0.90, -0.15).normalized()
+	var blade := Vector3(-0.2, 0.02, 1.0)
 	blade = (blade - shaft * blade.dot(shaft)).normalized()
 	var carried := Basis(blade, shaft, blade.cross(shaft)).orthonormalized()
 	var rotation := hand_basis.inverse() * carried
@@ -283,10 +375,13 @@ func _build_tree() -> void:
 	locomotion.max_space = 1.0
 	var idle := AnimationNodeAnimation.new()
 	idle.animation = "idle"
-	var walk := AnimationNodeAnimation.new()
-	walk.animation = "walk"
+	var move := AnimationNodeAnimation.new()
+	var move_name := "walk"
+	if _anim.get_animation_library("").has_animation("run"):
+		move_name = "run"
+	move.animation = move_name
 	locomotion.add_blend_point(idle, 0.0, -1, "idle")
-	locomotion.add_blend_point(walk, 1.0, -1, "walk")
+	locomotion.add_blend_point(move, 1.0, -1, move_name)
 
 	var attack_anim := AnimationNodeAnimation.new()
 	attack_anim.animation = "attack"
@@ -309,6 +404,26 @@ func _build_tree() -> void:
 	back.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	back.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END
 	machine.add_transition("Attack", "Locomotion", back)
+	var dodge_anim := AnimationNodeAnimation.new()
+	dodge_anim.animation = "dodge"
+	machine.add_node("Dodge", dodge_anim, Vector2(0, 160))
+	var into_dodge := AnimationNodeStateMachineTransition.new()
+	into_dodge.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
+	into_dodge.advance_expression = "dodge_requested"
+	into_dodge.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
+	into_dodge.xfade_time = 0.0
+	machine.add_transition("Locomotion", "Dodge", into_dodge)
+	var attack_dodge := AnimationNodeStateMachineTransition.new()
+	attack_dodge.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
+	attack_dodge.advance_expression = "dodge_requested"
+	attack_dodge.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
+	attack_dodge.xfade_time = 0.0
+	machine.add_transition("Attack", "Dodge", attack_dodge)
+	var dodge_back := AnimationNodeStateMachineTransition.new()
+	dodge_back.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
+	dodge_back.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END
+	dodge_back.xfade_time = 0.05
+	machine.add_transition("Dodge", "Locomotion", dodge_back)
 	var start := AnimationNodeStateMachineTransition.new()
 	start.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 	start.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE
@@ -365,10 +480,33 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_yaw -= event.relative.x * MOUSE_SENSITIVITY
 		_pitch = clampf(_pitch - event.relative.y * MOUSE_SENSITIVITY, PITCH_MIN, PITCH_MAX)
+		_look_hold = LOOK_HOLD
+		return
+	if event.is_action_pressed("dodge") and not event.is_echo() and _can_dodge():
+		_iframe_left = DODGE_IFRAMES
+		_dodge_queued = true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_look_hold = maxf(_look_hold - delta, 0.0)
+	if _look_hold <= 0.0 and health > 0:
+		var rate := YAW_FOLLOW
+		if _is_attacking() or _is_dodging():
+			rate = YAW_FOLLOW_FAST
+		elif Vector2(velocity.x, velocity.z).length_squared() < 0.2:
+			rate = YAW_FOLLOW_SLOW
+		_yaw = lerp_angle(_yaw, _behind_yaw(), 1.0 - exp(-rate * delta))
+		_pitch = lerpf(_pitch, PITCH_REST, 1.0 - exp(-PITCH_FOLLOW * delta))
 	_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
+
+
+## Camera looks along the pivot's -Z. Match that to the mesh forward.
+func _behind_yaw() -> float:
+	var forward := _model.global_basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		return _yaw
+	return atan2(-forward.x, -forward.z)
 
 
 func is_alive() -> bool:
@@ -376,7 +514,7 @@ func is_alive() -> bool:
 
 
 func take_damage(amount: int, knockback: Vector3 = Vector3.ZERO) -> void:
-	if health <= 0:
+	if health <= 0 or _iframe_left > 0.0:
 		return
 	var arc_is_live := _window_open
 	health = maxi(health - amount, 0)
@@ -397,6 +535,12 @@ func take_damage(amount: int, knockback: Vector3 = Vector3.ZERO) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_dodge_cooldown = maxf(_dodge_cooldown - delta, 0.0)
+	_iframe_left = maxf(_iframe_left - delta, 0.0)
+	if _dodge_latch:
+		dodge_requested = false
+		_dodge_latch = false
+
 	if _hitstop > 0.0:
 		_hitstop = maxf(_hitstop - delta, 0.0)
 		if _hitstop <= 0.0 and _tree != null:
@@ -410,6 +554,12 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= float(ProjectSettings.get_setting("physics/3d/default_gravity")) * delta
 
 	_update_attack_request(delta)
+	_update_dodge_request()
+	if dodge_requested:
+		attack_requested = false
+		_dodge_latch = true
+	_travel_action()
+
 	var attacking := _is_attacking()
 	if attacking and not _attacking_prev:
 		_attack_time = 0.0
@@ -423,10 +573,17 @@ func _physics_process(delta: float) -> void:
 		_hit.enabled = false
 	_attacking_prev = attacking
 
+	var dodging := _is_dodging() or dodge_requested
+	if dodging and not _was_dodging:
+		_window_open = false
+		_hit.enabled = false
+		_whoosh.play()
+
 	if health <= 0 or _stun > 0.0:
 		_stun = maxf(_stun - delta, 0.0)
 		_window_open = false
 		_hit.enabled = false
+		_was_dodging = false
 		_cancel_attack()
 		if health <= 0:
 			velocity.x = 0.0
@@ -439,15 +596,18 @@ func _physics_process(delta: float) -> void:
 		_tree.set("parameters/Locomotion/blend_position", 0.0)
 		return
 
-	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var direction := _pivot.global_basis * Vector3(input.x, 0.0, input.y)
-	direction.y = 0.0
-	if direction.length_squared() > 0.0001:
-		direction = direction.normalized()
-	else:
-		direction = Vector3.ZERO
+	var direction := _wish_direction()
+	# The burst ends on this step. Walking writes a new speed below, so the dash does not slide.
+	if _was_dodging and not dodging:
+		velocity.x = 0.0
+		velocity.z = 0.0
 
-	if attacking:
+	if dodging:
+		velocity.x = _dodge_dir.x * DODGE_SPEED
+		velocity.z = _dodge_dir.z * DODGE_SPEED
+		if _dodge_dir.length_squared() > 0.0001:
+			_model.basis = _facing_basis(_dodge_dir)
+	elif attacking:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if _attack_time < WINDUP_END:
@@ -458,11 +618,12 @@ func _physics_process(delta: float) -> void:
 		velocity.x = direction.x * SPEED
 		velocity.z = direction.z * SPEED
 	move_and_slide()
+	_was_dodging = dodging
 
-	if not attacking and direction != Vector3.ZERO:
+	if not attacking and not dodging and direction != Vector3.ZERO:
 		_model.basis = _model.basis.slerp(_facing_basis(direction), 1.0 - exp(-TURN_RATE * delta))
 
-	var moving := direction != Vector3.ZERO and is_on_floor() and not attacking
+	var moving := direction != Vector3.ZERO and is_on_floor() and not attacking and not dodging
 	_tree.set("parameters/Locomotion/blend_position", 1.0 if moving else 0.0)
 	_update_hit_window()
 	if _window_open:
@@ -472,13 +633,61 @@ func _physics_process(delta: float) -> void:
 func _update_attack_request(delta: float) -> void:
 	if Input.is_action_just_pressed("attack") and health > 0 and _stun <= 0.0:
 		_attack_buffer = ATTACK_BUFFER
-	elif not _is_attacking():
+	elif not _is_attacking() and not _is_dodging() and not dodge_requested:
 		_attack_buffer = maxf(_attack_buffer - delta, 0.0)
-	attack_requested = _attack_buffer > 0.0 and not _is_attacking() and health > 0 and _stun <= 0.0
-	if attack_requested:
-		var playback := _tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
-		if playback != null:
-			playback.travel("Attack")
+	var busy := _is_attacking() or _is_dodging() or dodge_requested
+	attack_requested = _attack_buffer > 0.0 and not busy and health > 0 and _stun <= 0.0
+
+
+func _update_dodge_request() -> void:
+	var pressed := _dodge_queued or Input.is_action_just_pressed("dodge")
+	_dodge_queued = false
+	if not pressed or not _can_dodge():
+		return
+	_dodge_dir = _dodge_direction()
+	_dodge_cooldown = DODGE_COOLDOWN
+	_iframe_left = DODGE_IFRAMES
+	dodge_requested = true
+
+
+func _can_dodge() -> bool:
+	if health <= 0 or _stun > 0.0 or _dodge_cooldown > 0.0 or _is_dodging() or dodge_requested:
+		return false
+	if _is_attacking() and _attack_time < DODGE_CANCEL_AT:
+		return false
+	return true
+
+
+func _travel_action() -> void:
+	if _tree == null:
+		return
+	var playback := _tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
+	if playback == null:
+		return
+	if dodge_requested:
+		playback.travel("Dodge")
+	elif attack_requested:
+		playback.travel("Attack")
+
+
+func _wish_direction() -> Vector3:
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var direction := _pivot.global_basis * Vector3(input.x, 0.0, input.y)
+	direction.y = 0.0
+	if direction.length_squared() < 0.0001:
+		return Vector3.ZERO
+	return direction.normalized()
+
+
+func _dodge_direction() -> Vector3:
+	var wish := _wish_direction()
+	if wish != Vector3.ZERO:
+		return wish
+	var facing := _model.global_basis.z
+	facing.y = 0.0
+	if facing.length_squared() < 0.0001:
+		return Vector3(0, 0, -1)
+	return facing.normalized()
 
 
 func _update_hit_window() -> void:
@@ -569,10 +778,24 @@ func _is_attacking() -> bool:
 	return playback.get_current_node() == "Attack"
 
 
+func _is_dodging() -> bool:
+	if _tree == null:
+		return false
+	var playback := _tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
+	if playback == null:
+		return false
+	return playback.get_current_node() == "Dodge"
+
+
 func _cancel_attack() -> void:
 	if _tree == null:
 		return
 	var playback := _tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
-	if playback != null and playback.get_current_node() == "Attack":
+	if playback == null:
+		return
+	var node := playback.get_current_node()
+	if node == "Dodge":
+		playback.start("Locomotion")
+	elif node == "Attack":
 		playback.travel("Locomotion")
 	_tree.set("parameters/Attack/TimeScale/scale", 1.0)

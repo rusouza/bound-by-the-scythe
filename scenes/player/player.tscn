@@ -1,12 +1,13 @@
 [gd_scene format=3 uid="uid://drskcgo55e617"]
 
 [ext_resource type="Script" uid="uid://bbr4i6oku435l" path="res://scripts/player/player.gd" id="1_dovo2"]
-[ext_resource type="PackedScene" uid="uid://bw3im56858e8b" path="res://assets/models/HumanTemplate.fbx" id="2_gmlin"]
+[ext_resource type="PackedScene" uid="uid://cd8ilwe5kp7l0" path="res://assets/models/character.fbx" id="2_gmlin"]
 [ext_resource type="PackedScene" uid="uid://cq18isv15k3q6" path="res://assets/models/scythe_prototype.glb" id="3_scythe"]
+[ext_resource type="PackedScene" path="res://scenes/ui/fight_hud.tscn" id="4_hud"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lvxji"]
 radius = 0.34
-height = 2.5
+height = 1.86
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_blade"]
 size = Vector3(1.25, 1.35, 0.2)
@@ -17,11 +18,11 @@ collision_mask = 5
 script = ExtResource("1_dovo2")
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=187370987]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.93, 0)
 shape = SubResource("CapsuleShape3D_lvxji")
 
 [node name="Hurtbox" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.93, 0)
 collision_layer = 8
 collision_mask = 0
 monitoring = false
@@ -31,15 +32,16 @@ monitorable = true
 shape = SubResource("CapsuleShape3D_lvxji")
 
 [node name="CameraPivot" type="Node3D" parent="." unique_id=591779408]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=1361347208]
-spring_length = 4.8
-margin = 0.2
+spring_length = 3.35
+margin = 0.25
 
 [node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=853783817]
 current = true
-fov = 55.0
+fov = 40.0
+v_offset = 0.55
 
 [node name="Model" parent="." unique_id=749086056 instance=ExtResource("2_gmlin")]
 
@@ -62,3 +64,5 @@ collide_with_areas = true
 volume_db = -6.0
 unit_size = 4.0
 max_distance = 16.0
+
+[node name="FightHud" parent="." instance=ExtResource("4_hud")]
