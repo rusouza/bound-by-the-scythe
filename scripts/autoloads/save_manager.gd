@@ -1,42 +1,34 @@
 extends Node
 
+## Simple save system using ConfigFile.
+## Saves health, possession and player position.
+
 const SAVE_PATH := "user://save.cfg"
 
-var health := 5
-var max_health := 5
-var possession := 0.0
-var player_position := Vector3.ZERO
+var config := ConfigFile.new()
 
 func _ready() -> void:
 	load_game()
 
-func save_game() -> void:
-	var config := ConfigFile.new()
-	config.set_value("player", "health", health)
-	config.set_value("player", "max_health", max_health)
-	config.set_value("player", "possession", possession)
-	config.set_value("player", "position_x", player_position.x)
-	config.set_value("player", "position_y", player_position.y)
-	config.set_value("player", "position_z", player_position.z)
+func save_game(player: Node) -> void:
+	if not is_instance_valid(player):
+		return
+	config.set_value("player", "health", player.get("health"))
+	config.set_value("player", "max_health", player.get("max_health"))
+	config.set_value("player", "possession", player.get("possession"))
+	if player is Node3D:
+		config.set_value("player", "position", (player as Node3D).global_position)
 	config.save(SAVE_PATH)
 
-func load_game() -> void:
-	var config := ConfigFile.new()
+func load_game() -> Dictionary:
+	var data := {}
 	if config.load(SAVE_PATH) != OK:
-		return
-	health = config.get_value("player", "health", 5)
-	max_health = config.get_value("player", "max_health", 5)
-	possession = config.get_value("player", "possession", 0.0)
-	var x = config.get_value("player", "position_x", 0.0)
-	var y = config.get_value("player", "position_y", 0.0)
-	var z = config.get_value("player", "position_z", 0.0)
-	player_position = Vector3(x, y, z)
+		return data
+	data["health"] = config.get_value("player", "health", 5)
+	data["max_health"] = config.get_value("player", "max_health", 5)
+	data["possession"] = config.get_value("player", "possession", 0.0)
+	data["position"] = config.get_value("player", "position", Vector3.ZERO)
+	return data
 
-func update_from_player(player: Node) -> void:
-	if player == null:
-		return
-	health = player.get("health")
-	max_health = player.get("max_health")
-	possession = player.get("possession")
-	player_position = player.global_position
-	save_game()
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
