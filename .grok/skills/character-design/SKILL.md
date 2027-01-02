@@ -1,54 +1,63 @@
 ---
 name: Character Design Consistency
-description: Techniques and best practices for creating consistent character designs suitable for game development (drafts, modeling, animation).
+description: Validated, recent techniques for creating consistent, production-ready character designs for games (2025-2026 best practices).
 ---
 
 # Character Design Consistency Skill
 
-Use this skill when discussing or generating character concepts, drafts, model sheets, or art direction for Bound by the Scythe or other games.
+Validated from recent sources (Unity blog 2026, AAA art direction guides, indie workflows 2025-2026). Use this when generating or reviewing character drafts for Bound by the Scythe.
 
-## Core Techniques for Consistency
+## Must-Have for Consistency
 
-1. **Character / Model Sheet**
-   - Always start with a clear reference sheet: front, side, 3/4, back views.
-   - Include close-ups of face, hands, and important details (weapon, clothing).
-   - Add color palette swatches and notes on proportions.
+1. **Hero Anchor / Master Copy**
+   - One approved front view is the source of truth.
+   - Everything else is measured against it.
 
-2. **Silhouette**
-   - The character must be recognizable from silhouette alone.
-   - Test by filling the design in solid black and checking readability.
+2. **Full Turnaround Sheet**
+   - Front, 3/4, Side, Back at the same scale and pose (A-pose preferred).
+   - Neutral lighting, same ground line.
 
-3. **Shape Language**
-   - Define a consistent shape language for the character or faction (sharp triangles for aggressive, rounded for friendly, etc.).
-   - Reuse the same shapes across the design.
+3. **Silhouette Test**
+   - Must be readable in solid black at gameplay distance.
+   - Distinct from other characters.
 
-4. **Color Palette**
-   - Limit the palette (especially for game art).
-   - Define primary, secondary, and accent colors early and stick to them.
+4. **Shape Language Matrix**
+   - Primary shape + secondary + forbidden shape.
+   - Example: angular for aggressive, rounded accents.
 
-5. **Proportions**
-   - Lock head-to-body ratio early.
-   - Keep the same proportions across all views and poses.
+5. **Limited Palette + Callouts**
+   - 2 dominant colors + 1 accent.
+   - Hex codes and material notes on the sheet.
 
-6. **Turnaround Workflow**
-   - Draw or generate the front view first (master).
-   - Use it as reference for side and back.
-   - Compare all views side-by-side frequently.
+6. **Proportion Lock**
+   - Head-to-body ratio fixed early.
+   - Same across all views and future animations.
+
+## Production Pipeline (Recent Best Practices)
+
+1. Thumbnail silhouettes (5-10)
+2. Choose one direction
+3. Refine front view + material callouts
+4. Generate/create turnaround from the anchor
+5. Expression sheet + prop breakouts
+6. Validate with 3-shot check (close-up, action, environment)
+
+## For AI Generation
+
+- Use the approved front as reference (IP-Adapter style)
+- Separate "what stays fixed" from "what can change" in prompts
+- Generate turnaround from the anchor, not from text alone
 
 ## For Bound by the Scythe
 
-- Protagonist: soldier with a demonic scythe. Lean, practical, slightly corrupted.
-- Enemies: cone (fodder) and angel (heavier). Distinct silhouettes from each other and from the player.
-- Style: dark fantasy / action, readable at gameplay distance.
+- Protagonist: lean soldier + demonic scythe. Angular silhouette with the weapon as the main read.
+- Enemies: cone (simple, pointed) vs angel (taller, winged). Clear silhouette contrast.
+- Style: dark fantasy, readable in combat.
 
-## When generating drafts
+## Validation Checklist
 
-- Provide multiple angles in one image when possible.
-- Include notes on what must stay consistent (face, weapon, color).
-- Suggest next steps for modeling (blockout → retopo → texture).
-
-## Sources
-
-- Character design best practices (Reddit, YouTube, ArtStation)
-- Game art pipeline (concept → model sheet → 3D)
-- Consistency techniques for AI and traditional art
+- [ ] Silhouette readable in black
+- [ ] Proportions match across views
+- [ ] Palette limited and consistent
+- [ ] Weapon/scythe placement clear in all angles
+- [ ] Works at gameplay camera distance
